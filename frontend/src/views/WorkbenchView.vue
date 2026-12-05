@@ -6,6 +6,14 @@
         <p class="page-desc">{{ meta.desc }}</p>
       </div>
       <div class="page-actions">
+        <RouterLink
+          v-if="meta.key === 'feed_purchase'"
+          class="btn primary weighing-entry"
+          data-testid="weighing-entry"
+          to="/feed_purchase/weighing"
+        >
+          过磅清单导入 · 按实重计价付款
+        </RouterLink>
         <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
           登记{{ meta.entity }}
         </button>
@@ -14,6 +22,19 @@
         </button>
       </div>
     </header>
+
+    <RouterLink
+      v-if="meta.key === 'feed_purchase'"
+      class="weighing-banner"
+      data-testid="weighing-banner"
+      to="/feed_purchase/weighing"
+    >
+      <div>
+        <strong>过磅清单入口</strong>
+        <span>导入供应商交接磅单：0.8t / 350kg 逐行换算计价，生成过磅入账凭据与应付；W6 更正、银行核实、退款与同供应商抵扣在专属付款页办理。</span>
+      </div>
+      <span class="weighing-banner-cta">进入过磅计价工作台 →</span>
+    </RouterLink>
 
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
@@ -192,3 +213,46 @@ async function reload() {
 
 onMounted(reload)
 </script>
+
+<style scoped>
+.weighing-entry {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+.weighing-banner {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--brand);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin: 4px 0 14px;
+  text-decoration: none;
+  color: inherit;
+}
+.weighing-banner:hover { border-color: var(--brand); }
+.weighing-banner div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.weighing-banner strong {
+  font-size: 15px;
+  color: var(--brand);
+}
+.weighing-banner-cta {
+  white-space: nowrap;
+  font-weight: 700;
+  color: var(--brand);
+  font-size: 13px;
+}
+@media (max-width: 720px) {
+  .weighing-banner { flex-direction: column; align-items: flex-start; }
+}
+</style>

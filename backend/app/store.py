@@ -19,6 +19,13 @@ class Store:
             db.execute(
                 "CREATE TABLE IF NOT EXISTS modules (name TEXT PRIMARY KEY, records TEXT NOT NULL)"
             )
+            # 过磅计价等跨模块领域状态以 JSON 文档保存，与 modules 表共用同一 sqlite 文件，
+            # 领域服务在一个 BEGIN IMMEDIATE 事务内同时更新领域文档与成本/采购台账。
+            db.execute(
+                "CREATE TABLE IF NOT EXISTS domain_docs ("
+                "name TEXT PRIMARY KEY, data TEXT NOT NULL, "
+                "updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+            )
             db.executemany(
                 "INSERT OR IGNORE INTO modules VALUES (?,?)",
                 [
@@ -29,6 +36,42 @@ class Store:
 
     def connect(self):
         return sqlite3.connect(self.path, timeout=10)
+
+    @contextmanager
+    def transaction(self):
+        """单个写事务：yield 同一连接，调用方用 read/write_module 与 read/write_doc 落库。"""
+        with closing(self.connect()) as db:
+            db.execute("BEGIN IMMEDIATE")
+            try:
+                yield db
+                db.commit()
+            except Exception:
+                db.rollback()
+                raise
+
+    @staticmethod
+    def read_doc(db, name, default=None):
+        row = db.execute(
+            "SELECT data FROM domain_docs WHERE name=?", (name,)
+        ).fetchone()
+        if row is None:
+            return json.loads(json.dumps(default)) if default is not None else {}
+        return json.loads(row[0])
+
+    @staticmethod
+    def write_doc(db, name, doc):
+        db.execute(
+            "INSERT INTO domain_docs(name, data, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP) "
+            "ON CONFLICT(name) DO UPDATE SET data=excluded.data, updated_at=CURRENT_TIMESTAMP",
+            (name, json.dumps(doc, ensure_ascii=False)),
+        )
+
+    @staticmethod
+    def write_module(db, module, rows):
+        db.execute(
+            "UPDATE modules SET records=? WHERE name=?",
+            (json.dumps(rows, ensure_ascii=False), module),
+        )
 
     @contextmanager
     def edit(self, module):

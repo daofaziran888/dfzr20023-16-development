@@ -1,0 +1,3 @@
+# 后端测试与本地验证依赖（运行时服务依赖仍以 requirements.txt 为准）
+pytest>=8
+httpx>=0.27
